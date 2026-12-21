@@ -80,9 +80,43 @@ class StatisticsProcessor:
         # Guarantee presence of all sector columns even if missing from SQL response
         expected_cols = ["dt"] + [f"{sec}_{metric}" for sec in VALID_SECTORS for metric in ["U4SM", "D4SM", "SM"]]
         df_sector_stats = df_sector_stats.reindex(columns=expected_cols, fill_value=0)
+        df_sector_stats.sort_values(by="dt", ascending=False, inplace=True)        
 
         logging.info("Sector Statistics:\n" + df_sector_stats.iloc[:5, :10].to_string())
         return df_sector_stats
+
+    def populateSectorStatistics03(self, config: Dict[str, Any]) -> pd.DataFrame:
+        sql = config["STATISTICS_MARKET_ANALYSIS"]["SQL.03"]
+        raw_rows = self.dbHelper.fetchAllRows(sql)
+        
+        if not raw_rows:
+            logging.info("⚠️ Sector SQL.03 statistics dataset empty.")
+            return pd.DataFrame()
+
+        df_raw = pd.DataFrame(raw_rows)
+        
+        # Filter for known sectors only
+        invalid_sectors = df_raw[~df_raw["sector"].isin(VALID_SECTORS)]
+        if not invalid_sectors.empty:
+            for _, row in invalid_sectors.iterrows():
+                logging.info(f"[ERROR] Unknown sector: {row['sector']} on {row['dt']}")
+
+        df_filtered = df_raw[df_raw["sector"].isin(VALID_SECTORS)]
+
+        # Pivot sector statistics into flat columns per date
+        pivot_u90sm = df_filtered.pivot_table(index="dt", columns="sector", values="u90sm").add_suffix("_U90SM")
+        pivot_u80sm = df_filtered.pivot_table(index="dt", columns="sector", values="u80sm").add_suffix("_U80SM")
+        pivot_u70sm = df_filtered.pivot_table(index="dt", columns="sector", values="u70sm").add_suffix("_U70SM")                
+
+        df_sector_stats = pd.concat([pivot_u90sm, pivot_u80sm, pivot_u70sm], axis=1).fillna(0).reset_index()
+
+        # Guarantee presence of all sector columns even if missing from SQL response
+        expected_cols = ["dt"] + [f"{sec}_{metric}" for sec in VALID_SECTORS for metric in ["U90SM", "U80SM", "U70SM"]]
+        df_sector_stats = df_sector_stats.reindex(columns=expected_cols, fill_value=0)
+        df_sector_stats.sort_values(by="dt", ascending=False, inplace=True)
+
+        logging.info("Sector SQL.03 Statistics:\n" + df_sector_stats.iloc[:5, :10].to_string())
+        return df_sector_stats        
 
     def populateMarketStatistics(self, config: Dict[str, Any]) -> pd.DataFrame:
         sql = config["STATISTICS_MARKET_ANALYSIS"]["SQL.01"]
@@ -91,14 +125,17 @@ class StatisticsProcessor:
     def doMarketAnalysis(self, config: Dict[str, Any]) -> None:
         market_df = self.populateMarketStatistics(config)
         sector_df = self.populateSectorStatistics(config)
+        sector03_df = self.populateSectorStatistics03(config)
 
         if market_df.empty:
             return
 
         market_df = self._ensure_dt_column(market_df)
         sector_df = self._ensure_dt_column(sector_df)
+        sector03_df = self._ensure_dt_column(sector03_df)
 
         df_merged = pd.merge(market_df, sector_df, on="dt", how="left")
+        df_merged = pd.merge(df_merged, sector03_df, on="dt", how="left")
         
         logging.info("Market / Sector Analysis:\n" + df_merged.iloc[:5, :10].to_string())
         self._export_to_gsheet(df_merged, config["STATISTICS_MARKET_ANALYSIS"])
