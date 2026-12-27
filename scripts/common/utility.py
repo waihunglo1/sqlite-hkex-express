@@ -380,5 +380,10 @@ def send_execution_report(config, subject: str, body_html: str) -> None:
     except Exception as e:
         logging.error(f"❌ Failed to send email via Resend: {e}")
 
+def printSummary(subject: str, df) -> None:
+    with pd.option_context("display.unicode.east_asian_width", True):
+        log_table = df.to_string(index=False)
+    logging.info(f"\n{subject}:\n{log_table}")       
+
 if __name__ == "__main__":
     logging.info("This is a different version of the module.py file.")

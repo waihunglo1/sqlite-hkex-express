@@ -95,7 +95,7 @@ class YahooQueryStockInfoFiller():
         errorRecords = self._fillData(tickerMap)
         if len(errorRecords) > 0:
             df = pd.DataFrame(errorRecords)
-            logging.info("\n" + df.to_markdown(index=False).strip())
+            helper.printSummary("Stock Info Error Record ", df)
 
         # pretty print sector
         self.dumpSectorStatistics()
@@ -109,15 +109,11 @@ class YahooQueryStockInfoFiller():
             order by sector 
         """
         sectors = self.dbHelper.fetchAllRows(sql_query)
-        self.prettyPrint(sectors)        
+        self.prettyPrint(sectors)
 
     def prettyPrint(self, sectors):
         df = pd.DataFrame(sectors)
         # Clean up column names and nulls
         df.columns = ["Sector", "Count"]
-        # df["Sector"] = df["Sector"].replace("", "UNASSIGNED").fillna("UNASSIGNED")
-
-        # Print clean string representation
-        log_table = df.to_markdown(index=False, tablefmt="plain")
-        logging.info(f"\nSector Summary:\n{log_table}")      
+        helper.printSummary("Stock Info Sector", df)
 

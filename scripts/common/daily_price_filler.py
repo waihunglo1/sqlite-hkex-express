@@ -37,4 +37,5 @@ class PriceFiller(ABC):
         """
 
         df_raw = self.dbHelper.readDataFrame(sql_query)
-        logging.info("Price Data Statistics:\n" + df_raw.to_string())
+        # logging.info("Price Data Statistics:\n" + df_raw.to_string())
+        helper.printSummary("Price Data Statistics", df_raw)
