@@ -5,7 +5,7 @@ import psycopg
 
 from . import basedbhelper as dbHelper
 from common import gsheethelper as gsheetHelper
-
+from . import utility as helper
 
 VALID_SECTORS = [
     "XLB", "XLC", "XLY", "XLP", "XLE", "XLF",
@@ -28,7 +28,7 @@ class StatisticsProcessor:
             logging.info(f"⚠️ No data returned for [{label}]. Task skipped.")
             return pd.DataFrame()
         
-        logging.info(f"{label}:\n{df.iloc[:5, :10].to_string()}")
+        # logging.info(f"{label}:\n{df.iloc[:5, :10].to_string()}")
         return df
 
     def _export_to_gsheet(self, df: pd.DataFrame, config_section: Dict[str, Any]) -> None:
@@ -82,7 +82,8 @@ class StatisticsProcessor:
         df_sector_stats = df_sector_stats.reindex(columns=expected_cols, fill_value=0)
         df_sector_stats.sort_values(by="dt", ascending=False, inplace=True)        
 
-        logging.info("Sector Statistics:\n" + df_sector_stats.iloc[:5, :10].to_string())
+        # logging.info("Sector Statistics:\n" + df_sector_stats.iloc[:5, :10].to_string())
+        helper.printSummary("Sector Statistics", df_sector_stats.iloc[:5, :10])
         return df_sector_stats
 
     def populateSectorStatistics03(self, config: Dict[str, Any]) -> pd.DataFrame:
@@ -111,11 +112,20 @@ class StatisticsProcessor:
         df_sector_stats = pd.concat([pivot_u90sm, pivot_u80sm, pivot_u70sm], axis=1).fillna(0).reset_index()
 
         # Guarantee presence of all sector columns even if missing from SQL response
-        expected_cols = ["dt"] + [f"{sec}_{metric}" for sec in VALID_SECTORS for metric in ["U90SM", "U80SM", "U70SM"]]
+        # expected_cols = ["dt"] + [f"{sec}_{metric}" for sec in VALID_SECTORS for metric in ["U90SM", "U80SM", "U70SM"]]
+
+        # Guarantee presence of all sector columns, grouped by metric (U90SM first, then U80SM, U70SM)
+        expected_cols = ["dt"] + [
+            f"{sec}_{metric}"
+            for metric in ["U90SM", "U80SM", "U70SM"]
+            for sec in VALID_SECTORS
+        ]
+
         df_sector_stats = df_sector_stats.reindex(columns=expected_cols, fill_value=0)
         df_sector_stats.sort_values(by="dt", ascending=False, inplace=True)
 
-        logging.info("Sector SQL.03 Statistics:\n" + df_sector_stats.iloc[:5, :10].to_string())
+        # logging.info("Sector SQL.03 Statistics:\n" + df_sector_stats.iloc[:5, :10].to_string())
+        helper.printSummary("Sector SQL.03 Statistics", df_sector_stats.iloc[:5, :10])
         return df_sector_stats        
 
     def populateMarketStatistics(self, config: Dict[str, Any]) -> pd.DataFrame:
@@ -137,7 +147,7 @@ class StatisticsProcessor:
         df_merged = pd.merge(market_df, sector_df, on="dt", how="left")
         df_merged = pd.merge(df_merged, sector03_df, on="dt", how="left")
         
-        logging.info("Market / Sector Analysis:\n" + df_merged.iloc[:5, :10].to_string())
+        # logging.info("Market / Sector Analysis:\n" + df_merged.iloc[:5, :10].to_string())
         self._export_to_gsheet(df_merged, config["STATISTICS_MARKET_ANALYSIS"])
 
     # -------------------------------------------------------------------------
@@ -227,7 +237,8 @@ class StatisticsProcessor:
 
         combined_df = combined_df[ordered_columns]
 
-        logging.info("Industry Statistics:\n" + combined_df.iloc[:5, :10].to_string())
+        # logging.info("Industry Statistics:\n" + combined_df.iloc[:5, :10].to_string())
+        helper.printSummary("Industry Statistics", combined_df.iloc[:5, :10])
         return combined_df
 
     def doIndustryStatistic01(self, config: Dict[str, Any]) -> None:
@@ -282,10 +293,7 @@ class StatisticsProcessor:
         ).reset_index()
         df_pivoted.columns.name = None
 
-        logging.info(
-            "Industry 02 Statistics:\n"
-            + df_pivoted.iloc[:5, :10].to_string()
-        )
+        helper.printSummary("Industry 02 Statistics", df_pivoted.iloc[:5, :10])
         return df_pivoted
 
     def populateSectorStatistics02(self, config: Dict[str, Any], aggfunc: str = "sum") -> pd.DataFrame:
@@ -325,7 +333,8 @@ class StatisticsProcessor:
         df_pivoted = df_pivoted.sort_values(by=latest_dt, ascending=False).reset_index()
         df_pivoted.columns.name = None
 
-        logging.info("Sector Statistics:\n" + df_pivoted.iloc[:5, :10].to_string())
+        # logging.info("Sector Statistics:\n" + df_pivoted.iloc[:5, :10].to_string())
+        helper.printSummary("Sector Statistics", df_pivoted.iloc[:5, :10])
         return df_pivoted    
     
     def doIndustryStatistic02(self, config: Dict[str, Any]) -> None:
@@ -355,7 +364,8 @@ class StatisticsProcessor:
         df_pivoted = df_pivoted.sort_values(by=latest_dt, ascending=False).reset_index()
         df_pivoted.columns.name = None
 
-        logging.info("Stock chart ETF RS Statistics:\n" + df_pivoted.iloc[:5, :10].to_string())
+        # logging.info("Stock chart ETF RS Statistics:\n" + df_pivoted.iloc[:5, :10].to_string())
+        helper.printSummary("Stock chart ETF RS Statistics", df_pivoted.iloc[:5, :10])
         self._export_to_gsheet(df_pivoted, config["STATISTICS_ETF_ANALYSIS"])
 
     # -------------------------------------------------------------------------

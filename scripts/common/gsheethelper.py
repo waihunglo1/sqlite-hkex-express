@@ -5,11 +5,12 @@ import gspread
 import pandas as pd
 import sys
 from gspread_dataframe import set_with_dataframe
+from . import utility as helper
 
 os.environ['REQUESTS_CA_BUNDLE'] = certifi.where()
 os.environ['SSL_CERT_FILE'] = certifi.where()
 
-def cleanPayload(full_payload):
+def notusecleanPayload(full_payload):
     # --- 新增：處理 full_payload 資料，防止特定欄位變成超連結 ---
     # 假設你想處理整張表，或者你可以加入 if 條件只針對特定欄位索引（例如 col_idx == 2）
     cleaned_payload = []
@@ -26,10 +27,30 @@ def cleanPayload(full_payload):
     # --------------------------------------------------------    
     return cleaned_payload
 
+def cleanPayload(full_payload):
+    # --- 新增：處理 full_payload 資料，防止特定欄位變成超連結 ---
+    cleaned_payload = []
+    for row in full_payload:
+        cleaned_row = []
+        for col_idx, item in enumerate(row):
+            # Convert 0, 0.0, or "0" to empty string (ignoring boolean False)
+            if (item == 0 and not isinstance(item, bool)) or item == "0":
+                cleaned_row.append("")
+                continue
+
+            item_str = str(item) if item is not None else ""
+            # 如果內容以 http 開頭，或包含你想防止變超連結的文字
+            if item_str.startswith("http://") or item_str.startswith("https://") or item_str.endswith(".HK"):
+                cleaned_row.append(f'=TEXT("{item_str}", "@")')
+            else:
+                cleaned_row.append(item)
+        cleaned_payload.append(cleaned_row)
+    # --------------------------------------------------------    
+    return cleaned_payload    
+
 def publish_gsheet(df, targetSpreadSheetId, tabName):
     headers = df.columns.tolist()
     data_rows = df.values.tolist()
-    data_to_upload = data_rows
     full_payload = [headers] + data_rows
     clean_payload = cleanPayload(full_payload)
 
@@ -140,8 +161,13 @@ def populate_df(df, spreadSheetId:str, workSheetId:str):
             worksheet = sh.add_worksheet(title=workSheetId, rows="1000", cols="30")        
 
         # 寫入新數據前，先清空整個工作表
-        logging.info("正在清除舊資料...")
+        logging.info(f"正在清除舊資料 : {workSheetId}")
         worksheet.clear()  
+
+        # clean payload before insert into the google sheet
+        # df = df.fillna("-")
+        # df = df.replace([0, 0.0, "0"], "-")
+        df = df.replace({0: "", 0.0: "", "0": ""})
 
         # Write entire DataFrame into Google Sheet starting at cell A1
         set_with_dataframe(
@@ -154,5 +180,6 @@ def populate_df(df, spreadSheetId:str, workSheetId:str):
         )               
     except Exception as e:
         logging.error(f"發生錯誤：{e}  {file_name} / {workSheetId}")
+        sys.exit(-1)
 
     logging.info(f"🎉 資料已成功同步至 Google Sheets！ {file_name} / {workSheetId}")

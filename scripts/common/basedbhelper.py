@@ -4,6 +4,7 @@ import sqlite3
 import logging
 import sys
 import pandas as pd
+import time
 from . import utility as helper
 
 class BaseDbHelper(ABC):
@@ -91,7 +92,7 @@ class BaseDbHelper(ABC):
             logging.error(f"❌ ⚪ 未知錯誤: {e}")
             sys.exit(1)    
 
-    def readDataFrame(self, sql_main):
+    def _readDataFrame(self, sql_main):
         try:
             with sqlite3.connect(self.db_path, timeout=10) as conn:
                 df_main = pd.read_sql_query(sql_main, conn)
@@ -101,6 +102,24 @@ class BaseDbHelper(ABC):
             sys.exit(1)
         except Exception as e:
             logging.error(f"❌ ⚪ 未知錯誤: {e}")
+            sys.exit(1)
+
+    def readDataFrame(self, sql_main):
+        sql_preview = " ".join(sql_main.split())[:30]
+        try:
+            with sqlite3.connect(self.db_path, timeout=10) as conn:
+                start_time = time.perf_counter()
+                df_main = pd.read_sql_query(sql_main, conn)
+                elapsed = time.perf_counter() - start_time
+                logging.info(
+                    f"⏱️ SQL [{sql_preview}...] completed in {elapsed:.3f}s ({len(df_main)} rows)"
+                )
+                return df_main
+        except sqlite3.Error as e:
+            logging.error(f"❌ ⚫ 其他 SQLite 錯誤 [{sql_preview}...]: {e}")
+            sys.exit(1)
+        except Exception as e:
+            logging.error(f"❌ ⚪ 未知錯誤 [{sql_preview}...]: {e}")
             sys.exit(1)
 
     def storeIndustryStatistics(self, up_df_pivoted, dn_df_pivoted, above_50d_sma_pct_df_pivoted):
