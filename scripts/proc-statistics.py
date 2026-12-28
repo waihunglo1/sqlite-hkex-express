@@ -8,10 +8,12 @@ from common import utility as helper
 # Main program
 #
 if __name__ == "__main__": 
-    config, dbHelper, avienUri =  marketParameter.parse_argument()    
+    config, dbHelper =  marketParameter.parse_argument()    
 
     # processing
-    processor = StatisticsProcessor(dbHelper=dbHelper, avienUri=avienUri)
+    avienUri = config["DATABASE"]["AVIEN_URL"]
+    neonUri = config["DATABASE"]["NEON_URL"]
+    processor = StatisticsProcessor(dbHelper=dbHelper, avienUri=avienUri, neonDbUrl=neonUri)
 
     if config['PARAMETER']['MARKET'] == "us":
         processor.populateStockChartsETFRelativeStrength(config)
@@ -24,3 +26,4 @@ if __name__ == "__main__":
     # stock analysis
     processor.doStockAnalysis(config)
     processor.populateAvien(config)
+    processor.populateNeon(config)

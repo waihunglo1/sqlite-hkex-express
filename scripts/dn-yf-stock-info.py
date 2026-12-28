@@ -13,7 +13,7 @@ from common.index_data_extractor import IndexDataExtractor
 # Main program
 #
 if __name__ == "__main__": 
-    config, dbHelper, avienUri = marketParameter.parse_argument()
+    config, dbHelper = marketParameter.parse_argument()
 
     ########################################
     # load indexes

@@ -383,7 +383,12 @@ def send_execution_report(config, subject: str, body_html: str) -> None:
 def printSummary(subject: str, df) -> None:
     with pd.option_context("display.unicode.east_asian_width", True):
         log_table = df.to_string(index=False)
-    logging.info(f"\n{subject}:\n{log_table}")       
+    logging.info(f"\n{subject}:\n{log_table}")
+
+def setConfig(configMap, sectionName:str, name:str, value:str):
+    if not configMap.has_section(sectionName):
+        configMap.add_section(sectionName)
+    configMap.set(sectionName, name, value)
 
 if __name__ == "__main__":
     logging.info("This is a different version of the module.py file.")

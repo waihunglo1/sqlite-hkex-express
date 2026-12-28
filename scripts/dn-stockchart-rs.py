@@ -74,7 +74,7 @@ def store(dbHelper, table_name:str, response):
     logging.info(f"✅ Successfully upserted {rowUpdated} records into '{table_name}'.")
 
 if __name__ == "__main__":
-    config, dbHelper, avienUri =  marketParameter.parse_argument()
+    config, dbHelper =  marketParameter.parse_argument()
 
     target_url = config['STOCK-CHART']['URL']
     views = helper.splitStringToArray(config['STOCK-CHART']['views'])

@@ -14,9 +14,10 @@ VALID_SECTORS = [
 
 class StatisticsProcessor:
 
-    def __init__(self, dbHelper, avienUri: str):
+    def __init__(self, dbHelper, avienUri: str, neonDbUrl:str):
         self.dbHelper = dbHelper
         self.avienUri = avienUri
+        self.neonDbUrl = neonDbUrl
 
     # -------------------------------------------------------------------------
     # Helper Methods
@@ -380,9 +381,9 @@ class StatisticsProcessor:
         if cols_to_drop:
             df_main.drop(columns=cols_to_drop, inplace=True)
 
-        self.push_df_to_aiven("daily_stock_stats", df_main)
+        self.push_df_to_db(self.avienUri, "daily_stock_stats", df_main)
 
-    def push_df_to_aiven(self, table_name: str, df: pd.DataFrame) -> None:
+    def push_df_to_db(self, connStr:str, table_name: str, df: pd.DataFrame) -> None:
         """Clears target Aiven table and uploads DataFrame records in batch."""
         if df.empty:
             return
@@ -394,10 +395,26 @@ class StatisticsProcessor:
         placeholders_formatted = ", ".join([f"%({c})s" for c in columns])
         sql_insert = f"INSERT INTO {table_name} ({columns_formatted}) VALUES ({placeholders_formatted});"
 
-        with psycopg.connect(self.avienUri) as conn:
+        with psycopg.connect(connStr) as conn:
             with conn.cursor() as cur:
                 cur.execute(f"DELETE FROM {table_name};")
                 cur.executemany(sql_insert, records)
             conn.commit()
 
-        logging.info(f"Successfully pushed {len(records)} rows to Aiven [{table_name}]")
+        logging.info(f"Successfully pushed {len(records)} rows to {connStr} [{table_name}]")
+
+    # -------------------------------------------------------------------------
+    # PostgreSQL / Aiven Integration
+    # -------------------------------------------------------------------------
+    def populateNeon(self, config: Dict[str, Any]) -> None:
+        sql_main = config["AVIEN"]["SQL.01"]
+        df_main = self.dbHelper.readDataFrame(sql_main)
+
+        schema = config["DATABASE"]["DAILY_STOCK_STATS_SCHEMA"]
+
+        # Drop columns not present in Aiven target schema
+        cols_to_drop = [col for col in ["sctr", "normalise_rs", "rs"] if col in df_main.columns]
+        if cols_to_drop:
+            df_main.drop(columns=cols_to_drop, inplace=True)
+
+        self.push_df_to_db(self.neonDbUrl, f"{schema}.daily_stock_stats", df_main)

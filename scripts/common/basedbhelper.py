@@ -266,7 +266,7 @@ class BaseDbHelper(ABC):
                 rows = cursor.fetchall()
                 elapsed = time.perf_counter() - start_time
                 logging.info(
-                    f"⏱️ SQL [{sql_preview}...] completed in {elapsed:.3f}s ({len(df_main)} rows)"
+                    f"⏱️ SQL [{sql_preview}...] completed in {elapsed:.3f}s ({len(rows)} rows)"
                 )
                 # Convert sqlite3.Row objects to standard Python dictionaries
                 return [dict(row) for row in rows]

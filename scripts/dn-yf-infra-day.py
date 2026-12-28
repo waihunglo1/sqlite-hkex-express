@@ -12,7 +12,7 @@ from common.daily_price_processor import DailyPriceProcessor
 # extract infra date
 #
 if __name__ == "__main__": 
-    config, dbHelper, avienUri =  marketParameter.parse_argument()
+    config, dbHelper =  marketParameter.parse_argument()
 
     latestTradingDate = helper.retrieveLatestTradingDate2(config["YAHOO-FINANCE"], "%Y%m%d")
     logging.info(f"Trading date : {latestTradingDate}")

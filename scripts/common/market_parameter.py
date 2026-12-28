@@ -30,9 +30,9 @@ def parse_argument():
 
     # 2. Dynamically import config and dbHelper based on market choice
     if args.market == "us":
-        from baseus import config, duckDbHelper as dbHelper, avienUri 
+        from baseus import config, duckDbHelper as dbHelper
     else:
-        from basehk import config, sqliteDbHelper as dbHelper, avienUri
+        from basehk import config, sqliteDbHelper as dbHelper
 
     # Ensure the 'PARAMETER' section exists in the ConfigParser object
     if not config.has_section("PARAMETER"):
@@ -40,7 +40,7 @@ def parse_argument():
 
     # Safely set the option
     config.set("PARAMETER", "MARKET", str(args.market))
-    config.set("PARAMETER", "FILL_STOCK_INFO", str(args.fillstockinfo))    
-    config.set("PARAMETER", "TRADE_DATE", str(args.tradedate))        
+    config.set("PARAMETER", "FILL_STOCK_INFO", str(args.fillstockinfo)) 
+    config.set("PARAMETER", "TRADE_DATE", str(args.tradedate))
 
-    return config, dbHelper, avienUri
+    return config, dbHelper

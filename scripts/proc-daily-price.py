@@ -12,7 +12,7 @@ QUERY_DATE = ""  # e.g., '20260730'
 QUERY_SYMBOL = ""  # e.g., '2697.HK'
 
 if __name__ == "__main__": 
-    config, dbHelper, avienUri = marketParameter.parse_argument()
+    config, dbHelper = marketParameter.parse_argument()
 
     try:
         retrieve_last_trade_date = config["PARAMETER"]["TRADE_DATE"]

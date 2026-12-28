@@ -4,8 +4,8 @@ import os
 import sys
 from dotenv import load_dotenv
 from .sqlitehelper import SqliteDbHelper
-from .duckdb_helper import DuckDbHelper
 from common.JsonConfig import JsonConfig
+from common import utility
 
 # Execute initialization immediately on package import
 load_dotenv('.env')
@@ -42,6 +42,7 @@ sys.stderr.reconfigure(encoding="utf-8")
 # read init
 analyst_ini_path = os.getenv("ANALYST_DATA_INI")
 resend_json_path = os.getenv("RESEND_JSON1")
+neon_db_url = os.getenv("NEON_URL")
 
 config = configparser.ConfigParser()
 
@@ -55,7 +56,10 @@ if analyst_ini_path and os.path.exists(analyst_ini_path):
     sqliteDbHelper = SqliteDbHelper(sqliteFile) 
 
     # avienUri
-    avienUri = avienConnectionString()  
+    # avienUri = avienConnectionString()
+    utility.setConfig(config, "DATABASE", "AVIEN_URL", avienConnectionString())
+    utility.setConfig(config, "DATABASE", "NEON_URL", neon_db_url)
+    utility.setConfig(config, "DATABASE", "DAILY_STOCK_STATS_SCHEMA", "HKSTATS")
 
     # jsonconfig
     resendJsonConfig = JsonConfig(resend_json_path)

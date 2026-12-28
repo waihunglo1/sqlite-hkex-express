@@ -24,5 +24,5 @@ def extractStock(config, dbHelper):
     logging.info(f"\n{df_subset.head()}")  
 
 if __name__ == "__main__":
-    config, dbHelper, avienUri = marketParameter.parse_argument()
+    config, dbHelper = marketParameter.parse_argument()
     extractStock(config, dbHelper)
