@@ -255,19 +255,28 @@ class BaseDbHelper(ABC):
 
         return updated
 
-    def fetchAllRows(self, sql: str, params: tuple | list | dict = ()):
+    def fetchAllRows(self, sql: str, params: tuple | list | dict = (), shouldLog:bool = False):
         cleaned = sql.replace("\r", " ").replace("\n", " ")
         sql_preview = " ".join(cleaned.split())[:30]
         try:
             with sqlite3.connect(self.db_path, timeout=10) as conn:
-                start_time = time.perf_counter()
+                start_time = time.perf_counter() # start time
+
+                # execute sql
                 conn.row_factory = sqlite3.Row
-                cursor = conn.execute(cleaned, params)
+                if params is None:
+                    cursor = conn.execute(cleaned)
+                else:
+                    cursor = conn.execute(cleaned, params)
+                
                 rows = cursor.fetchall()
-                elapsed = time.perf_counter() - start_time
-                logging.info(
-                    f"⏱️ SQL [{sql_preview}...] completed in {elapsed:.3f}s ({len(rows)} rows)"
-                )
+
+                # log elapse time
+                if shouldLog:
+                    elapsed = time.perf_counter() - start_time
+                    logging.info(
+                        f"⏱️ SQL [{sql_preview}...] completed in {elapsed:.3f}s ({len(rows)} rows)"
+                    )
                 # Convert sqlite3.Row objects to standard Python dictionaries
                 return [dict(row) for row in rows]
         except sqlite3.Error as e:

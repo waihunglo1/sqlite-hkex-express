@@ -55,7 +55,7 @@ class StatisticsProcessor:
     # -------------------------------------------------------------------------
     def populateSectorStatistics(self, config: Dict[str, Any]) -> pd.DataFrame:
         sql = config["STATISTICS_MARKET_ANALYSIS"]["SQL.02"]
-        raw_rows = self.dbHelper.fetchAllRows(sql)
+        raw_rows = self.dbHelper.fetchAllRows(sql, None, True)
         
         if not raw_rows:
             logging.info("⚠️ Sector statistics dataset empty.")
@@ -89,7 +89,7 @@ class StatisticsProcessor:
 
     def populateSectorStatistics03(self, config: Dict[str, Any]) -> pd.DataFrame:
         sql = config["STATISTICS_MARKET_ANALYSIS"]["SQL.03"]
-        raw_rows = self.dbHelper.fetchAllRows(sql)
+        raw_rows = self.dbHelper.fetchAllRows(sql, None, True)
         
         if not raw_rows:
             logging.info("⚠️ Sector SQL.03 statistics dataset empty.")
